@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-stress-test"
+version = "0.1.0"
+description = "Indic & Hinglish LLM Stress-Testing and Cascaded Hardening Framework"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.6,<3.0",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "httpx>=0.27",
+    "openai>=1.14",
+    "numpy>=1.26",
+    "pyahocorasick>=2.0",
+    "sentence-transformers>=2.6",
+    "scikit-learn>=1.4",
+    "tqdm>=4.66",
+    "jsonschema>=4.21",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+indic = [
+    "transformers>=4.38",
+    "torch>=2.2",
+    "sentencepiece>=0.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v"
