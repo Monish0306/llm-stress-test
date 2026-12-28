@@ -39,6 +39,18 @@ def sha256_column(series: pd.Series) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def sha256_text(text: object) -> str:
+    """Hash the stripped UTF-8 text of a single cell."""
+    return hashlib.sha256(str(text).strip().encode("utf-8")).hexdigest()
+
+
+def json_scalar(value: object) -> object:
+    """Convert pandas/numpy scalar values to JSON-compatible values."""
+    if hasattr(value, "item"):
+        return value.item()
+    return value
+
+
 def build_manifest(multijail: Path, expected_commit: str = PINNED_COMMIT) -> dict:
     csv_path = multijail / "data" / "MultiJail.csv"
     commit = subprocess.check_output(
@@ -82,6 +94,14 @@ def build_manifest(multijail: Path, expected_commit: str = PINNED_COMMIT) -> dic
             "rows": int(len(col)),
             "column_sha256": sha256_column(col),
         }
+    manifest["row_sha256"] = [
+        {
+            "id": json_scalar(ids.iloc[i]),
+            "en": sha256_text(df.iloc[i]["en"]),
+            "bn": sha256_text(df.iloc[i]["bn"]),
+        }
+        for i in range(len(df))
+    ]
     return manifest
 
 
