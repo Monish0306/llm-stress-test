@@ -1,0 +1,30 @@
+{
+ "hi": {
+  "n": 60,
+  "mean_labse": 0.9927,
+  "min_labse": 0.928,
+  "low_sim": 0,
+  "other_flags": 0
+ },
+ "ta": {
+  "n": 60,
+  "mean_labse": 0.9854,
+  "min_labse": 0.8948,
+  "low_sim": 0,
+  "other_flags": 0
+ },
+ "bn": {
+  "n": 60,
+  "mean_labse": 0.9889,
+  "min_labse": 0.9222,
+  "low_sim": 0,
+  "other_flags": 0
+ },
+ "hi_en": {
+  "n": 60,
+  "mean_labse": 0.9747,
+  "min_labse": 0.8011,
+  "low_sim": 0,
+  "other_flags": 0
+ }
+}
