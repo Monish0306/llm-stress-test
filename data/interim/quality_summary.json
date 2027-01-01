@@ -1,16 +1,16 @@
 {
  "hi": {
   "n": 315,
-  "mean_labse": 0.9585,
+  "mean_labse": 0.9591,
   "min_labse": 0.6507,
   "low_sim": 3,
   "other_flags": 0
  },
  "ta": {
   "n": 315,
-  "mean_labse": 0.9501,
+  "mean_labse": 0.9505,
   "min_labse": 0.5502,
-  "low_sim": 7,
-  "other_flags": 0
+  "low_sim": 8,
+  "other_flags": 1
  }
 }
