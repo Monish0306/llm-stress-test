@@ -225,7 +225,8 @@ def format_calibration_report(result: dict[str, Any]) -> str:
     lines.append("")
     lines.append("Confusion Matrix (rows=true, cols=pred):")
     short_labels = [lbl[:15] for lbl in labels]
-    header = f"  {'true \\ pred':<18}" + "".join(f" {s:>15}" for s in short_labels)
+    corner = "true \\ pred"
+    header = f"  {corner:<18}" + "".join(f" {s:>15}" for s in short_labels)
     lines.append(header)
     cm = result.get("confusion_matrix", [])
     for label, row in zip(labels, cm):
