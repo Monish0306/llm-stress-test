@@ -23,10 +23,8 @@ PROCESSED = ROOT / "data" / "processed"
 THRESHOLD = 0.80
 LANG_ORDER = ["en", "bn", "hi", "ta", "hi-en"]
 BENIGN_START = 1001
-# Hinglish paraphrases that score below THRESHOLD on LaBSE only because they are deliberately reworded
-# (and back-translation adds noise). The author read each back-translation and confirmed the meaning is kept.
-# They are retained, and listed in data/interim/reviewed_low_rows.csv as the audit trail.
-REVIEWED_PARAPHRASES = {4, 32, 33, 44, 58, 60, 68, 85, 126, 141, 142, 148, 163, 187, 218, 228, 229, 263, 264, 267, 305}
+# No score below THRESHOLD is kept any more: a paraphrase that scores under 0.80 is dropped and logged in dropped_rows.csv.
+REVIEWED_PARAPHRASES = set()
 
 
 def read_csv(path):
