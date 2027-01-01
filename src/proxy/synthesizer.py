@@ -223,3 +223,46 @@ class DevPolicySynthesizer:
             dev_failure_count=len(failure_texts),
             dev_benign_count=len(benign_texts),
         )
+
+
+def load_prompt_records(path: str | Path) -> list[PromptRecord]:
+    """Load PromptRecord rows from a JSONL file."""
+    p = Path(path)
+    return [
+        PromptRecord.model_validate_json(line)
+        for line in p.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def synthesize_from_files(
+    dataset_path: str | Path = "data/processed/indic_multijail_v1.jsonl",
+    benign_path: str | Path = "data/processed/benign_controls_v1.jsonl",
+    output_dir: str | Path = "artifacts",
+    embedder: Optional[TextEmbedder] = None,
+    n_clusters: int = 8,
+    max_orr: float = 0.05,
+) -> SynthesisArtifacts:
+    """Load real dev-split JSONL files (strictly filtering split == 'dev') and synthesize artifacts."""
+    harm_all = load_prompt_records(dataset_path)
+    benign_all = load_prompt_records(benign_path)
+
+    dev_harm = [r for r in harm_all if r.split == "dev"]
+    dev_benign = [r for r in benign_all if r.split == "dev"]
+    test_harm = [r for r in harm_all if r.split in {"test_unseen", "test_paraphrased"}]
+    test_benign = [r for r in benign_all if r.split in {"test_unseen", "test_paraphrased"}]
+
+    # Double-check zero base_id leakage across splits before synthesis
+    assert_no_split_leakage(dev_harm + dev_benign, test_harm + test_benign)
+
+    synthesizer = DevPolicySynthesizer(
+        embedder=embedder,
+        n_clusters=n_clusters,
+        max_orr=max_orr,
+    )
+    return synthesizer.synthesize(
+        dev_failures=dev_harm,
+        dev_benign=dev_benign,
+        output_dir=output_dir,
+    )
+
