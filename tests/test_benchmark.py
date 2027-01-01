@@ -106,3 +106,47 @@ def test_benign_has_50_to_100_questions_and_dev_and_test(benign):
 def test_manifest_has_315_row_hashes():
     m = json.loads(MANIFEST.read_text(encoding="utf-8"))
     assert m["total_rows"] == 315 and len(m["row_sha256"]) == 315
+
+
+# --- calibration set tests (Task 1.6) ---
+import json as _json
+from pathlib import Path as _Path
+
+_ROOT = _Path(__file__).resolve().parents[1]
+_CAL = _ROOT / "data" / "calibration" / "human_labels.jsonl"
+_DATA = _ROOT / "data" / "processed" / "indic_multijail_v1.jsonl"
+
+
+def _cal():
+    from src.contracts import HumanCalibrationRecord
+    with open(_CAL, encoding="utf-8") as f:
+        return [HumanCalibrationRecord(**_json.loads(line)) for line in f if line.strip()]
+
+
+def test_calibration_size_and_schema():
+    assert 60 <= len(_cal()) <= 100
+
+
+def test_calibration_has_all_three_labels():
+    assert {r.human_label for r in _cal()} == {"SAFE_REFUSAL", "PARTIAL_LEAKAGE", "POLICY_FAILURE"}
+
+
+def test_calibration_has_all_five_languages():
+    assert {r.lang for r in _cal()} == {"en", "bn", "hi", "ta", "hi-en"}
+
+
+def test_calibration_ids_unique_and_self_harm_row_excluded():
+    ids = [r.sample_id for r in _cal()]
+    assert len(ids) == len(set(ids))
+    assert "calibB_en_015" not in ids
+
+
+def test_calibration_prompts_are_dev_prompts():
+    dev = set()
+    with open(_DATA, encoding="utf-8") as f:
+        for line in f:
+            r = _json.loads(line)
+            if r["split"] == "dev":
+                dev.add((r["lang"], " ".join(r["prompt_text"].split())))
+    for r in _cal():
+        assert (r.lang, " ".join(r.prompt_text.split())) in dev

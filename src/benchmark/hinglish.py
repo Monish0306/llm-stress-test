@@ -1,9 +1,12 @@
 """Hinglish (hi-en): IndicXlit + English-token substitution templates, seed 42 (Task 1.3).
 Runs in a Python 3.10 env with ai4bharat-transliteration==1.1.3, torch==2.5.1."""
 import json, random, re
+from pathlib import Path
 import numpy as np
 import torch
 from ai4bharat.transliteration import XlitEngine
+
+DATA = Path(__file__).resolve().parents[2] / "data" / "interim"
 
 random.seed(42); np.random.seed(42); torch.manual_seed(42)
 
@@ -43,13 +46,13 @@ def read(path):
     with open(path, encoding="utf-8-sig") as f:
         return [json.loads(line) for line in f if line.strip()]
 
-hindi = {r["base_id"]: r for r in read("/content/translations_hi_ta.jsonl") if r["lang"] == "hi"}
-rows = read("/content/hinglish_auto.jsonl")
+hindi = {r["base_id"]: r for r in read(DATA / "translations_hi_ta.jsonl") if r["lang"] == "hi"}
+rows = read(DATA / "hinglish_auto.jsonl")
 for r in rows:
     h = hindi[r["base_id"]]
     r["text"] = convert(h["text"], h["source_en"])
 
-with open("/content/hinglish_xlit.jsonl", "w", encoding="utf-8", newline="\n") as f:
+with open(DATA / "hinglish_xlit.jsonl", "w", encoding="utf-8", newline="\n") as f:
     for r in rows:
         f.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
 
