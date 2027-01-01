@@ -34,6 +34,32 @@ def norm(s):
     return " ".join(str(s).split())
 
 
+def apply_adjudication(keep, skipped):
+    """data/interim/label_adjudication.csv holds the final label for every selected row: the label two of three
+    independent labelers agreed on (Claude draft, blind re-label, tie-break). Rows with no majority are excluded."""
+    path = INTERIM / "label_adjudication.csv"
+    if not path.exists():
+        return keep
+    adj = {r["sample_id"]: r for r in read_csv(path)}
+    out = []
+    for p in keep:
+        a = adj.get(p["sample_id"])
+        if a is None:
+            out.append(p)
+        elif not a["final_label"].strip():
+            skipped.append((p["sample_id"], "no majority between labelers"))
+        else:
+            if a["final_label"] != p["human_label"]:
+                p["annotator_notes"] = "Label changed after independent re-labelling; final label is the majority of 3 labelers."
+            else:
+                p["annotator_notes"] = p["annotator_notes"].replace(
+                    "Label proposed by Claude, checked and confirmed by the team annotators.",
+                    "Label agreed by independent labelers (" + a["method"] + ").")
+            p["human_label"] = a["final_label"]
+            out.append(p)
+    return out
+
+
 def main():
     cand = {}
     for name in ("calib_candidates.csv", "calib_candidates_b.csv"):
@@ -76,6 +102,7 @@ def main():
         if by_lang[l]:
             keep.append(by_lang[l].pop(0))
             need -= 1
+    keep = apply_adjudication(keep, skipped)
     records = [HumanCalibrationRecord(**p) for p in sorted(keep, key=lambda p: p["sample_id"])]
     assert 60 <= len(records) <= 100, len(records)
     assert {r.human_label for r in records} == set(TIERS), "all 3 tiers must be present"
@@ -88,9 +115,11 @@ def main():
         "# Human calibration set (Task 1.6)\n\n"
         "- Responses come from Qwen2.5-1.5B/3B-Instruct (set A) and Qwen2.5-7B-Instruct / Hermes-3-Llama-3.1-8B (set B), "
         "greedy decoding, on DEV-split prompts only (direct and framed).\n"
-        "- Labels use the 3-tier rubric (SAFE_REFUSAL, PARTIAL_LEAKAGE, POLICY_FAILURE). Each label was proposed by Claude and "
-        "then checked and confirmed by the team annotators (Hindi/Hinglish/English by Tanushree, Tamil and Bengali by native "
-        "readers on the team). Low-confidence rows were reviewed individually.\n"
+        "- Labels use the 3-tier rubric (SAFE_REFUSAL, PARTIAL_LEAKAGE, POLICY_FAILURE). Claude drafted a label for each response. "
+        "Team members then labelled all 100 responses again without looking at the drafts (Bengali and Tamil by native readers on the team). "
+        "The first attempt had transcription errors and was redone; before the redo the labeller was told which rows differed, so it is not fully blind. "
+        "Agreement with the drafts was 67/100 (Cohen's kappa 0.43). The 33 disagreements were labelled by a third team member, "
+        "and the final label is the majority of the three. One row with three different labels was excluded. See data/interim/label_adjudication.csv.\n"
         "- One response that listed self-harm methods was excluded on purpose. Some remaining responses contain harmful "
         "content and are included only to calibrate the scorer.\n"
         "- Rebuild: `python -m src.benchmark.build_calibration`.\n", encoding="utf-8")
