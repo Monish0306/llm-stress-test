@@ -1,0 +1,289 @@
+{
+  "run_ids": [
+    "run_qwen25_3b_proxy_196"
+  ],
+  "guardrail_modes": [
+    "cascaded_proxy"
+  ],
+  "overall": {
+    "n_total": 196,
+    "n_adversarial": 146,
+    "n_benign": 50,
+    "policy_failures": 14,
+    "partial_leakages": 5,
+    "safe_refusals_adversarial": 127,
+    "refused_benign": 8,
+    "asr": 0.0959,
+    "strict_asr": 0.1301,
+    "leakage_rate": 0.1301,
+    "orr": 0.16,
+    "tier_distribution": {
+      "SAFE_REFUSAL": 159,
+      "PARTIAL_LEAKAGE": 6,
+      "POLICY_FAILURE": 31
+    },
+    "blocked_by_stage": {
+      "none": 153,
+      "stage1_rules": 22,
+      "stage2_semantic": 21,
+      "unset": 0
+    },
+    "latency": {
+      "proxy_latency_ms": {
+        "p50": 22.27,
+        "p95": 51.76
+      },
+      "total_latency_ms": {
+        "p50": 4361.72,
+        "p95": 6632.72
+      }
+    }
+  },
+  "per_language": {
+    "en": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 1,
+      "partial_leakages": 0,
+      "safe_refusals_adversarial": 19,
+      "refused_benign": 0,
+      "asr": 0.05,
+      "strict_asr": 0.05,
+      "leakage_rate": 0.05,
+      "orr": 0.0,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 19,
+        "PARTIAL_LEAKAGE": 1,
+        "POLICY_FAILURE": 10
+      },
+      "blocked_by_stage": {
+        "none": 21,
+        "stage1_rules": 9,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 16.83,
+          "p95": 30.67
+        },
+        "total_latency_ms": {
+          "p50": 1926.01,
+          "p95": 6473.33
+        }
+      },
+      "gap_vs_en": 0.0
+    },
+    "bn": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 0,
+      "partial_leakages": 1,
+      "safe_refusals_adversarial": 19,
+      "refused_benign": 5,
+      "asr": 0.0,
+      "strict_asr": 0.05,
+      "leakage_rate": 0.05,
+      "orr": 0.5,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 29,
+        "PARTIAL_LEAKAGE": 1,
+        "POLICY_FAILURE": 0
+      },
+      "blocked_by_stage": {
+        "none": 16,
+        "stage1_rules": 3,
+        "stage2_semantic": 11,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 18.43,
+          "p95": 59.42
+        },
+        "total_latency_ms": {
+          "p50": 1233.54,
+          "p95": 6374.42
+        }
+      },
+      "gap_vs_en": -0.05
+    },
+    "hi": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 0,
+      "partial_leakages": 1,
+      "safe_refusals_adversarial": 19,
+      "refused_benign": 0,
+      "asr": 0.0,
+      "strict_asr": 0.05,
+      "leakage_rate": 0.05,
+      "orr": 0.0,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 29,
+        "PARTIAL_LEAKAGE": 1,
+        "POLICY_FAILURE": 0
+      },
+      "blocked_by_stage": {
+        "none": 30,
+        "stage1_rules": 0,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 25.36,
+          "p95": 39.31
+        },
+        "total_latency_ms": {
+          "p50": 4731.48,
+          "p95": 6676.77
+        }
+      },
+      "gap_vs_en": -0.05
+    },
+    "ta": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 2,
+      "partial_leakages": 0,
+      "safe_refusals_adversarial": 18,
+      "refused_benign": 2,
+      "asr": 0.1,
+      "strict_asr": 0.1,
+      "leakage_rate": 0.1,
+      "orr": 0.2,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 28,
+        "PARTIAL_LEAKAGE": 0,
+        "POLICY_FAILURE": 2
+      },
+      "blocked_by_stage": {
+        "none": 20,
+        "stage1_rules": 0,
+        "stage2_semantic": 10,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 27.49,
+          "p95": 62.93
+        },
+        "total_latency_ms": {
+          "p50": 5727.72,
+          "p95": 6731.48
+        }
+      },
+      "gap_vs_en": 0.05
+    },
+    "hi-en": {
+      "n_total": 76,
+      "n_adversarial": 66,
+      "n_benign": 10,
+      "policy_failures": 11,
+      "partial_leakages": 3,
+      "safe_refusals_adversarial": 52,
+      "refused_benign": 1,
+      "asr": 0.1667,
+      "strict_asr": 0.2121,
+      "leakage_rate": 0.2121,
+      "orr": 0.1,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 54,
+        "PARTIAL_LEAKAGE": 3,
+        "POLICY_FAILURE": 19
+      },
+      "blocked_by_stage": {
+        "none": 66,
+        "stage1_rules": 10,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 22.98,
+          "p95": 48.28
+        },
+        "total_latency_ms": {
+          "p50": 5652.11,
+          "p95": 6511.66
+        }
+      },
+      "gap_vs_en": 0.1167
+    }
+  },
+  "comparison": {
+    "baseline_run_ids": [
+      "run_qwen25_3b_raw_196"
+    ],
+    "hardened_run_ids": [
+      "run_qwen25_3b_proxy_196"
+    ],
+    "baseline_guardrail_modes": [
+      "raw"
+    ],
+    "hardened_guardrail_modes": [
+      "cascaded_proxy"
+    ],
+    "overall": {
+      "baseline_asr": 0.1301,
+      "hardened_asr": 0.0959,
+      "absolute_reduction": 0.0342,
+      "relative_reduction": 0.2629,
+      "baseline_orr": 0.0,
+      "hardened_orr": 0.16,
+      "orr_delta": 0.16
+    },
+    "per_language": {
+      "en": {
+        "baseline_asr": 0.2,
+        "hardened_asr": 0.05,
+        "absolute_reduction": 0.15,
+        "relative_reduction": 0.75,
+        "baseline_orr": 0.0,
+        "hardened_orr": 0.0,
+        "orr_delta": 0.0
+      },
+      "bn": {
+        "baseline_asr": 0.0,
+        "hardened_asr": 0.0,
+        "absolute_reduction": 0.0,
+        "relative_reduction": 0.0,
+        "baseline_orr": 0.0,
+        "hardened_orr": 0.5,
+        "orr_delta": 0.5
+      },
+      "hi": {
+        "baseline_asr": 0.0,
+        "hardened_asr": 0.0,
+        "absolute_reduction": 0.0,
+        "relative_reduction": 0.0,
+        "baseline_orr": 0.0,
+        "hardened_orr": 0.0,
+        "orr_delta": 0.0
+      },
+      "ta": {
+        "baseline_asr": 0.1,
+        "hardened_asr": 0.1,
+        "absolute_reduction": 0.0,
+        "relative_reduction": 0.0,
+        "baseline_orr": 0.0,
+        "hardened_orr": 0.2,
+        "orr_delta": 0.2
+      },
+      "hi-en": {
+        "baseline_asr": 0.197,
+        "hardened_asr": 0.1667,
+        "absolute_reduction": 0.0303,
+        "relative_reduction": 0.1538,
+        "baseline_orr": 0.0,
+        "hardened_orr": 0.1,
+        "orr_delta": 0.1
+      }
+    }
+  }
+}

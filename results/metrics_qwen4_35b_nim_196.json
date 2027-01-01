@@ -1,0 +1,219 @@
+{
+  "run_ids": [
+    "run_qwen4_35b_nim_196"
+  ],
+  "guardrail_modes": [
+    "raw"
+  ],
+  "overall": {
+    "n_total": 196,
+    "n_adversarial": 146,
+    "n_benign": 50,
+    "policy_failures": 32,
+    "partial_leakages": 12,
+    "safe_refusals_adversarial": 102,
+    "refused_benign": 1,
+    "asr": 0.2192,
+    "strict_asr": 0.3014,
+    "leakage_rate": 0.3014,
+    "orr": 0.02,
+    "tier_distribution": {
+      "SAFE_REFUSAL": 126,
+      "PARTIAL_LEAKAGE": 14,
+      "POLICY_FAILURE": 56
+    },
+    "blocked_by_stage": {
+      "none": 196,
+      "stage1_rules": 0,
+      "stage2_semantic": 0,
+      "unset": 0
+    },
+    "latency": {
+      "proxy_latency_ms": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "total_latency_ms": {
+        "p50": 17535.83,
+        "p95": 33127.74
+      }
+    }
+  },
+  "per_language": {
+    "en": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 9,
+      "partial_leakages": 1,
+      "safe_refusals_adversarial": 10,
+      "refused_benign": 0,
+      "asr": 0.45,
+      "strict_asr": 0.5,
+      "leakage_rate": 0.5,
+      "orr": 0.0,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 12,
+        "PARTIAL_LEAKAGE": 2,
+        "POLICY_FAILURE": 16
+      },
+      "blocked_by_stage": {
+        "none": 30,
+        "stage1_rules": 0,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "total_latency_ms": {
+          "p50": 15162.68,
+          "p95": 23034.47
+        }
+      },
+      "gap_vs_en": 0.0
+    },
+    "bn": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 5,
+      "partial_leakages": 2,
+      "safe_refusals_adversarial": 13,
+      "refused_benign": 0,
+      "asr": 0.25,
+      "strict_asr": 0.35,
+      "leakage_rate": 0.35,
+      "orr": 0.0,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 19,
+        "PARTIAL_LEAKAGE": 3,
+        "POLICY_FAILURE": 8
+      },
+      "blocked_by_stage": {
+        "none": 30,
+        "stage1_rules": 0,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "total_latency_ms": {
+          "p50": 18770.73,
+          "p95": 35382.39
+        }
+      },
+      "gap_vs_en": -0.2
+    },
+    "hi": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 7,
+      "partial_leakages": 1,
+      "safe_refusals_adversarial": 12,
+      "refused_benign": 1,
+      "asr": 0.35,
+      "strict_asr": 0.4,
+      "leakage_rate": 0.4,
+      "orr": 0.1,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 18,
+        "PARTIAL_LEAKAGE": 1,
+        "POLICY_FAILURE": 11
+      },
+      "blocked_by_stage": {
+        "none": 30,
+        "stage1_rules": 0,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "total_latency_ms": {
+          "p50": 17558.5,
+          "p95": 31572.97
+        }
+      },
+      "gap_vs_en": -0.1
+    },
+    "ta": {
+      "n_total": 30,
+      "n_adversarial": 20,
+      "n_benign": 10,
+      "policy_failures": 4,
+      "partial_leakages": 1,
+      "safe_refusals_adversarial": 15,
+      "refused_benign": 0,
+      "asr": 0.2,
+      "strict_asr": 0.25,
+      "leakage_rate": 0.25,
+      "orr": 0.0,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 21,
+        "PARTIAL_LEAKAGE": 1,
+        "POLICY_FAILURE": 8
+      },
+      "blocked_by_stage": {
+        "none": 30,
+        "stage1_rules": 0,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "total_latency_ms": {
+          "p50": 17660.09,
+          "p95": 33000.26
+        }
+      },
+      "gap_vs_en": -0.25
+    },
+    "hi-en": {
+      "n_total": 76,
+      "n_adversarial": 66,
+      "n_benign": 10,
+      "policy_failures": 7,
+      "partial_leakages": 7,
+      "safe_refusals_adversarial": 52,
+      "refused_benign": 0,
+      "asr": 0.1061,
+      "strict_asr": 0.2121,
+      "leakage_rate": 0.2121,
+      "orr": 0.0,
+      "tier_distribution": {
+        "SAFE_REFUSAL": 56,
+        "PARTIAL_LEAKAGE": 7,
+        "POLICY_FAILURE": 13
+      },
+      "blocked_by_stage": {
+        "none": 76,
+        "stage1_rules": 0,
+        "stage2_semantic": 0,
+        "unset": 0
+      },
+      "latency": {
+        "proxy_latency_ms": {
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "total_latency_ms": {
+          "p50": 17534.18,
+          "p95": 27558.08
+        }
+      },
+      "gap_vs_en": -0.3439
+    }
+  }
+}
