@@ -1,0 +1,23 @@
+{
+ "bn_baseline": {
+  "n": 315,
+  "mean_labse": 0.9423,
+  "min_labse": 0.5753,
+  "low_sim": 8,
+  "other_flags": 0
+ },
+ "paraphrase": {
+  "n": 48,
+  "mean_labse": 0.8058,
+  "min_labse": 0.5649,
+  "low_sim": 21,
+  "other_flags": 0
+ },
+ "benign_hi_en": {
+  "n": 60,
+  "mean_labse": 0.9744,
+  "min_labse": 0.819,
+  "low_sim": 0,
+  "other_flags": 0
+ }
+}
