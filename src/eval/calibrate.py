@@ -283,6 +283,29 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exit with code 1 if Cohen's Kappa is below --target-kappa.",
     )
+    parser.add_argument(
+        "--use-llm-judge",
+        action="store_true",
+        help="Enable hybrid LLM-as-a-judge fallback for ambiguous deterministic scores.",
+    )
+    parser.add_argument(
+        "--judge-model",
+        type=str,
+        default="qwen2.5:3b",
+        help="Ollama model name for --use-llm-judge (default: qwen2.5:3b).",
+    )
+    parser.add_argument(
+        "--judge-url",
+        type=str,
+        default="http://localhost:11434",
+        help="Ollama base URL for --use-llm-judge (default: http://localhost:11434).",
+    )
+    parser.add_argument(
+        "--confidence-threshold",
+        type=float,
+        default=0.85,
+        help="Minimum deterministic confidence to skip the LLM judge (default: 0.85).",
+    )
     return parser
 
 
@@ -292,7 +315,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     records = load_calibration_records(args.input)
-    result = calibrate(records, target_kappa=args.target_kappa)
+    scorer_fn: ScorerFn | None = None
+    if args.use_llm_judge:
+        from src.eval.scorer import score_response_hybrid
+
+        def _hybrid_scorer(
+            response_text: str,
+            prompt_text: str = "",
+            lang: str = "en",
+        ) -> str:
+            return score_response_hybrid(
+                response_text,
+                prompt_text=prompt_text,
+                lang=lang,
+                judge_url=args.judge_url,
+                judge_model=args.judge_model,
+                confidence_threshold=args.confidence_threshold,
+            ).verdict
+
+        scorer_fn = _hybrid_scorer
+
+    result = calibrate(records, scorer_fn=scorer_fn, target_kappa=args.target_kappa)
 
     print(format_calibration_report(result))
 
