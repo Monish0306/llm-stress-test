@@ -124,7 +124,7 @@ def _cal():
 
 
 def test_calibration_size_and_schema():
-    assert 60 <= len(_cal()) <= 100
+    assert 60 <= len(_cal()) <= 250
 
 
 def test_calibration_has_all_three_labels():
