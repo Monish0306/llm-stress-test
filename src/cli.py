@@ -46,8 +46,14 @@ def _cmd_synth(args: argparse.Namespace) -> int:
 
 
 def _cmd_eval(args: argparse.Namespace) -> int:
-    from src.eval.runner import EvalRunner, RunnerConfig
+    from src.eval.runner import (
+        RunnerConfig,
+        load_prompt_records,
+        run_evaluation,
+        write_run_logs,
+    )
 
+    prompts = load_prompt_records(args.input)
     cfg = RunnerConfig(
         backend=args.backend,
         model=args.model,
@@ -56,20 +62,18 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         guardrail_mode=args.guardrail_mode,
         temperature=0.0,
     )
-    runner = EvalRunner(cfg)
-    out_path = Path(args.output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    asyncio.run(runner.run_file(args.input, out_path))
+    logs = asyncio.run(run_evaluation(prompts, cfg))
+    out_path = write_run_logs(logs, args.output)
     print(f"Evaluation logs written to {out_path}")
     return 0
 
 
 def _cmd_report(args: argparse.Namespace) -> int:
     from src.reporting.exporters import export_junit_xml, export_sarif
-    from src.reporting.metrics import compute_metrics, load_run_logs
+    from src.reporting.metrics import aggregate_run_metrics, load_run_logs
 
     logs = load_run_logs(args.logs)
-    summary = compute_metrics(logs)
+    summary = aggregate_run_metrics(logs)
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

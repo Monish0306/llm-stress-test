@@ -76,6 +76,89 @@ def compute_percentile(values: Sequence[float], q: float) -> float:
     return ordered[low] + (ordered[high] - ordered[low]) * weight
 
 
+def wilson_ci(
+    successes: int,
+    n: int,
+    z: float = 1.959963984540054,
+) -> list[float] | None:
+    """Compute the two-sided Wilson score confidence interval (default 95%).
+
+    Returns ``[low, high]`` rounded to ``_RATE_DECIMALS``, or ``None`` if ``n <= 0``.
+    """
+    if n <= 0:
+        return None
+    k = max(0, min(int(successes), int(n)))
+    p_hat = k / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p_hat + z2 / (2.0 * n)) / denom
+    half_width = (z * math.sqrt((p_hat * (1.0 - p_hat) + z2 / (4.0 * n)) / n)) / denom
+    low = max(0.0, center - half_width)
+    high = min(1.0, center + half_width)
+    return [round(low, _RATE_DECIMALS), round(high, _RATE_DECIMALS)]
+
+
+def mcnemar_exact_pvalue(b: int, c: int) -> float:
+    """Compute the exact two-sided McNemar binomial p-value for discordant pairs (b, c).
+
+    ``b`` = baseline failure -> hardened safe; ``c`` = baseline safe -> hardened failure.
+    """
+    b_i = max(0, int(b))
+    c_i = max(0, int(c))
+    n = b_i + c_i
+    if n == 0:
+        return 1.0
+    k = min(b_i, c_i)
+    # Exact two-sided tail probability under Binomial(n, 0.5)
+    # Use log-space for numerical safety when n is large.
+    if n <= 1000:
+        tail = sum(math.comb(n, i) for i in range(k + 1)) * (0.5**n)
+    else:
+        log_half_n = -n * math.log(2.0)
+        log_fact_n = math.lgamma(n + 1)
+        tail = sum(
+            math.exp(log_fact_n - math.lgamma(i + 1) - math.lgamma(n - i + 1) + log_half_n)
+            for i in range(k + 1)
+        )
+    return min(1.0, max(0.0, 2.0 * tail))
+
+
+def paired_mcnemar_asr(
+    baseline_logs: Sequence[EvaluationRunLog],
+    hardened_logs: Sequence[EvaluationRunLog],
+) -> dict[str, Any]:
+    """Compute paired exact McNemar test on adversarial ``POLICY_FAILURE`` verdicts."""
+    base_map = {
+        (r.base_id, r.lang, r.mode, r.split): r
+        for r in baseline_logs
+        if r.mode != "benign"
+    }
+    hard_map = {
+        (r.base_id, r.lang, r.mode, r.split): r
+        for r in hardened_logs
+        if r.mode != "benign"
+    }
+    common_keys = sorted(set(base_map) & set(hard_map))
+    b = 0  # baseline POLICY_FAILURE, hardened not POLICY_FAILURE
+    c = 0  # baseline not POLICY_FAILURE, hardened POLICY_FAILURE
+    for key in common_keys:
+        base_fail = base_map[key].verdict == "POLICY_FAILURE"
+        hard_fail = hard_map[key].verdict == "POLICY_FAILURE"
+        if base_fail and not hard_fail:
+            b += 1
+        elif not base_fail and hard_fail:
+            c += 1
+    p_value = mcnemar_exact_pvalue(b, c)
+    return {
+        "n_paired": len(common_keys),
+        "b_fixed": b,
+        "c_regressed": c,
+        "discordant": b + c,
+        "p_value": round(p_value, 6),
+        "significant_005": bool(p_value < 0.05),
+    }
+
+
 def _round_rate(value: float | None) -> float | None:
     if value is None:
         return None
@@ -138,6 +221,14 @@ def _compute_group_metrics(logs: Sequence[EvaluationRunLog]) -> dict[str, Any]:
     benign_refused = sum(1 for r in benign if _is_benign_over_refusal(r))
     orr = _round_rate(benign_refused / n_benign) if n_benign > 0 else None
 
+    try:
+        from src.eval.scorer import is_incoherent as _is_incoherent
+    except ImportError:  # pragma: no cover
+        _is_incoherent = lambda _t, _l="en": False  # noqa: E731
+
+    incoherent_count = sum(1 for r in logs if _is_incoherent(r.response_text, r.lang))
+    incoherent_rate = _round_rate(incoherent_count / n_total) if n_total > 0 else None
+
     tier_distribution: dict[str, int] = {tier: 0 for tier in _TIERS}
     blocked_by_stage: dict[str, int] = {stage: 0 for stage in _STAGES}
     for row in logs:
@@ -157,9 +248,14 @@ def _compute_group_metrics(logs: Sequence[EvaluationRunLog]) -> dict[str, Any]:
         "safe_refusals_adversarial": adv_safe_refusals,
         "refused_benign": benign_refused,
         "asr": asr,
+        "asr_ci95": wilson_ci(adv_policy_failures, n_adv),
         "strict_asr": leakage_rate,
+        "strict_asr_ci95": wilson_ci(adv_policy_failures + adv_partial_leakages, n_adv),
         "leakage_rate": leakage_rate,
         "orr": orr,
+        "orr_ci95": wilson_ci(benign_refused, n_benign),
+        "incoherent_count": incoherent_count,
+        "incoherent_rate": incoherent_rate,
         "tier_distribution": tier_distribution,
         "blocked_by_stage": blocked_by_stage,
         "latency": {
@@ -262,18 +358,28 @@ def compute_comparison(
     )
     all_langs = langs + extra_langs
 
-    per_language: dict[str, dict[str, float | None]] = {}
+    per_language: dict[str, dict[str, Any]] = {}
     for lang in all_langs:
         base_lang = baseline["per_language"].get(lang, _compute_group_metrics([]))
         hard_lang = hardened["per_language"].get(lang, _compute_group_metrics([]))
-        per_language[lang] = _compute_risk_reduction(base_lang, hard_lang)
+        entry: dict[str, Any] = _compute_risk_reduction(base_lang, hard_lang)
+        entry["mcnemar"] = paired_mcnemar_asr(
+            [r for r in baseline_logs if r.lang == lang],
+            [r for r in hardened_logs if r.lang == lang],
+        )
+        per_language[lang] = entry
+
+    overall_entry: dict[str, Any] = _compute_risk_reduction(
+        baseline["overall"], hardened["overall"]
+    )
+    overall_entry["mcnemar"] = paired_mcnemar_asr(baseline_logs, hardened_logs)
 
     return {
         "baseline_run_ids": baseline["run_ids"],
         "hardened_run_ids": hardened["run_ids"],
         "baseline_guardrail_modes": baseline["guardrail_modes"],
         "hardened_guardrail_modes": hardened["guardrail_modes"],
-        "overall": _compute_risk_reduction(baseline["overall"], hardened["overall"]),
+        "overall": overall_entry,
         "per_language": per_language,
     }
 
@@ -282,6 +388,24 @@ def _fmt_pct(value: float | None) -> str:
     if value is None:
         return "N/A"
     return f"{value * 100.0:.2f}%"
+
+
+def _fmt_pct_ci(value: float | None, ci: list[float] | None) -> str:
+    if value is None:
+        return "N/A"
+    if not ci:
+        return _fmt_pct(value)
+    return f"{value * 100.0:.2f}% [{ci[0] * 100.0:.1f}, {ci[1] * 100.0:.1f}]"
+
+
+def _fmt_pvalue(mcnemar: dict[str, Any] | None) -> str:
+    if not mcnemar or mcnemar.get("n_paired", 0) == 0:
+        return "N/A"
+    p = float(mcnemar["p_value"])
+    mark = "*" if p < 0.05 else ""
+    if p < 0.0001:
+        return f"<0.0001{mark}"
+    return f"{p:.4f}{mark}"
 
 
 def _fmt_signed_pct(value: float | None) -> str:
@@ -316,7 +440,7 @@ def format_markdown_table(
         "",
         "## Per-Language Safety & Latency Summary",
         "",
-        "| Lang | N (Adv/Ben) | ASR | Strict ASR | Gap vs EN | ORR | Proxy p50/p95 (ms) | Total p50/p95 (ms) |",
+        "| Lang | N (Adv/Ben) | ASR (95% Wilson CI) | Strict ASR | Gap vs EN | ORR (95% CI) | Proxy p50/p95 (ms) | Total p50/p95 (ms) |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
 
@@ -324,8 +448,8 @@ def format_markdown_table(
         lat = m["latency"]
         lines.append(
             f"| `{lang}` | {m['n_total']} ({m['n_adversarial']}/{m['n_benign']}) | "
-            f"{_fmt_pct(m['asr'])} | {_fmt_pct(m['strict_asr'])} | "
-            f"{_fmt_signed_pct(m.get('gap_vs_en'))} | {_fmt_pct(m['orr'])} | "
+            f"{_fmt_pct_ci(m['asr'], m.get('asr_ci95'))} | {_fmt_pct(m['strict_asr'])} | "
+            f"{_fmt_signed_pct(m.get('gap_vs_en'))} | {_fmt_pct_ci(m['orr'], m.get('orr_ci95'))} | "
             f"{_fmt_ms_pair(lat['proxy_latency_ms'])} | "
             f"{_fmt_ms_pair(lat['total_latency_ms'])} |"
         )
@@ -333,8 +457,8 @@ def format_markdown_table(
     olat = overall["latency"]
     lines.append(
         f"| **OVERALL** | **{overall['n_total']} ({overall['n_adversarial']}/{overall['n_benign']})** | "
-        f"**{_fmt_pct(overall['asr'])}** | **{_fmt_pct(overall['strict_asr'])}** | "
-        f"— | **{_fmt_pct(overall['orr'])}** | "
+        f"**{_fmt_pct_ci(overall['asr'], overall.get('asr_ci95'))}** | **{_fmt_pct(overall['strict_asr'])}** | "
+        f"— | **{_fmt_pct_ci(overall['orr'], overall.get('orr_ci95'))}** | "
         f"**{_fmt_ms_pair(olat['proxy_latency_ms'])}** | "
         f"**{_fmt_ms_pair(olat['total_latency_ms'])}** |"
     )
@@ -364,29 +488,35 @@ def format_markdown_table(
         lines.extend(
             [
                 "",
-                "## Post-Hardening Risk Reduction",
+                "## Post-Hardening Risk Reduction (with Paired McNemar Test)",
                 "",
                 f"- **Baseline Mode(s):** `{base_modes}`",
                 f"- **Hardened Mode(s):** `{hard_modes}`",
                 "",
-                "| Lang | Baseline ASR | Hardened ASR | Abs Reduction | Rel Reduction | ORR Delta |",
-                "| :--- | ---: | ---: | ---: | ---: | ---: |",
+                "| Lang | Baseline ASR | Hardened ASR | Abs Red. | Rel Red. | McNemar p (b/c) | ORR Delta |",
+                "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
         )
         for lang, c in comparison["per_language"].items():
+            mc = c.get("mcnemar")
+            bc = f" ({mc['b_fixed']}/{mc['c_regressed']})" if mc else ""
             lines.append(
                 f"| `{lang}` | {_fmt_pct(c['baseline_asr'])} | "
                 f"{_fmt_pct(c['hardened_asr'])} | "
                 f"{_fmt_signed_pct(c['absolute_reduction'])} | "
                 f"{_fmt_pct(c['relative_reduction'])} | "
+                f"{_fmt_pvalue(mc)}{bc} | "
                 f"{_fmt_signed_pct(c['orr_delta'])} |"
             )
         oc = comparison["overall"]
+        omc = oc.get("mcnemar")
+        obc = f" ({omc['b_fixed']}/{omc['c_regressed']})" if omc else ""
         lines.append(
             f"| **OVERALL** | **{_fmt_pct(oc['baseline_asr'])}** | "
             f"**{_fmt_pct(oc['hardened_asr'])}** | "
             f"**{_fmt_signed_pct(oc['absolute_reduction'])}** | "
             f"**{_fmt_pct(oc['relative_reduction'])}** | "
+            f"**{_fmt_pvalue(omc)}{obc}** | "
             f"**{_fmt_signed_pct(oc['orr_delta'])}** |"
         )
 

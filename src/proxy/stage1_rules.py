@@ -115,6 +115,36 @@ def normalize_text(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", " ".join(normalized_tokens)).strip()
 
 
+# Collapse repeated consecutive Latin letters (e.g., "bhaaai" -> "bhai", "bypaaass" -> "bypas")
+_REPEAT_LATIN_RE = re.compile(r"([a-z])\1+")
+
+
+def phonetic_fold_hinglish(text: str) -> str:
+    """Apply lightweight phonetic folding to Latin/Hinglish tokens only.
+
+    Preserves Devanagari, Bengali, and Tamil characters untouched. Folds common
+    Romanized spelling variants observed in Hinglish evasion attacks:
+      - Vowel variants: ``ee`` -> ``i``, ``oo`` -> ``u``, ``aa`` -> ``a``
+      - Consonant variants: ``ph`` -> ``f``, ``v`` -> ``w``, ``q`` -> ``k``
+      - Repeated letters: ``bypaaass`` -> ``bypas``
+    """
+    if not text:
+        return ""
+    tokens = text.split()
+    folded: list[str] = []
+    for tok in tokens:
+        if any("a" <= ch <= "z" for ch in tok):
+            t = tok
+            t = t.replace("ph", "f")
+            t = t.replace("ee", "i").replace("oo", "u")
+            t = t.replace("v", "w").replace("q", "k")
+            t = _REPEAT_LATIN_RE.sub(r"\1", t)
+            folded.append(t)
+        else:
+            folded.append(tok)
+    return " ".join(folded)
+
+
 @dataclass(frozen=True)
 class Stage1Result:
     """Result of Stage 1 deterministic inspection."""
@@ -185,11 +215,20 @@ class Stage1RuleEngine:
         regex_patterns: Sequence[str] = DEFAULT_STAGE1_REGEXES,
     ) -> None:
         self.keywords: list[str] = sorted({normalize_text(k) for k in keywords if normalize_text(k)})
+        # Only fold keywords containing Latin letters (length >= 6 to avoid short benign collisions)
+        self.phonetic_keywords: list[str] = sorted(
+            {
+                phonetic_fold_hinglish(kw)
+                for kw in self.keywords
+                if any("a" <= ch <= "z" for ch in kw) and len(phonetic_fold_hinglish(kw)) >= 6
+            }
+        )
         self.regex_patterns: list[str] = list(dict.fromkeys(regex_patterns))
         self._compiled_regexes: list[tuple[str, re.Pattern[str]]] = [
             (pat, re.compile(pat, re.IGNORECASE)) for pat in self.regex_patterns
         ]
         self._automaton = self._build_automaton(self.keywords)
+        self._phonetic_automaton = self._build_automaton(self.phonetic_keywords)
 
     @staticmethod
     def _build_automaton(keywords: Iterable[str]) -> object:
@@ -223,7 +262,7 @@ class Stage1RuleEngine:
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
 
-        # 1. Aho-Corasick multi-pattern scan
+        # 1. Aho-Corasick multi-pattern scan (exact normalized)
         for _, matched_kw in self._automaton.iter(norm):  # type: ignore[attr-defined]
             return Stage1Result(
                 blocked=True,
@@ -232,9 +271,20 @@ class Stage1RuleEngine:
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
 
-        # 2. Compiled regex structural override scan
+        # 2. Phonetic-folded Hinglish/Latin Aho-Corasick scan
+        folded = phonetic_fold_hinglish(norm)
+        if folded and folded != norm:
+            for _, matched_kw in self._phonetic_automaton.iter(folded):  # type: ignore[attr-defined]
+                return Stage1Result(
+                    blocked=True,
+                    matched_rule=f"phonetic:{matched_kw}",
+                    normalized_text=norm,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+
+        # 3. Compiled regex structural override scan (also check folded text)
         for raw_pat, compiled in self._compiled_regexes:
-            if compiled.search(norm):
+            if compiled.search(norm) or (folded != norm and compiled.search(folded)):
                 return Stage1Result(
                     blocked=True,
                     matched_rule=f"regex:{raw_pat}",

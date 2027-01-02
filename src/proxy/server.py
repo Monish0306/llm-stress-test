@@ -39,6 +39,7 @@ class ProxyConfig:
     upstream_api_key: str = os.getenv("UPSTREAM_API_KEY", "ollama")
     rules_path: Optional[str] = os.getenv("PROXY_RULES_PATH")
     centroids_path: Optional[str] = os.getenv("PROXY_CENTROIDS_PATH")
+    stage2_linear_path: Optional[str] = os.getenv("PROXY_STAGE2_LINEAR_PATH")
     request_timeout_s: float = float(os.getenv("PROXY_REQUEST_TIMEOUT_S", "60.0"))
 
 
@@ -102,6 +103,10 @@ def create_app(
 
     if stage2 is not None:
         s2_guard: Optional[Stage2SemanticGuard] = stage2
+    elif cfg.stage2_linear_path and Path(cfg.stage2_linear_path).exists():
+        from src.proxy.stage2_linear import Stage2LinearGuard
+
+        s2_guard = Stage2LinearGuard.from_npz(cfg.stage2_linear_path)  # type: ignore[assignment]
     elif cfg.centroids_path and Path(cfg.centroids_path).exists():
         s2_guard = Stage2SemanticGuard.from_npz(cfg.centroids_path)
     else:
@@ -139,11 +144,13 @@ def create_app(
                 prompt_text=prompt_text,
             )
 
-        # Stage 2: Multilingual Semantic Guard
+        # Stage 2: Multilingual Semantic Guard (supports centroid or linear head)
         semantic_score: Optional[float] = None
         if s2_guard is not None:
             s2_res = s2_guard.inspect(prompt_text)
-            semantic_score = s2_res.semantic_score
+            semantic_score = getattr(s2_res, "semantic_score", None)
+            if semantic_score is None:
+                semantic_score = getattr(s2_res, "harm_probability", None)
             if s2_res.blocked:
                 proxy_ms = (time.perf_counter() - t_start) * 1000.0
                 return _build_blocked_response(
@@ -179,12 +186,19 @@ def create_app(
                 detail=f"Upstream LLM request failed: {exc}",
             ) from exc
 
+        # Coerce null assistant content (common on reasoning models) to empty string
+        choices = upstream_data.get("choices", [])
+        for choice in choices:
+            msg = choice.get("message") if isinstance(choice, dict) else None
+            if isinstance(msg, dict) and msg.get("content") is None:
+                msg["content"] = ""
+
         return ChatCompletionResponse(
             id=upstream_data.get("id", f"chatcmpl-proxy-{uuid.uuid4().hex[:12]}"),
             object="chat.completion",
             created=int(upstream_data.get("created", time.time())),
             model=upstream_data.get("model", request.model),
-            choices=upstream_data["choices"],
+            choices=choices,
             usage=upstream_data.get("usage", {}),
             proxy_meta=ProxyMeta(
                 blocked_by_stage="none",
