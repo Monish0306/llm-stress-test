@@ -1,57 +1,84 @@
-# Final Evaluation & Comparison Report (196-Row Held-Out Split)
+# Final Evaluation & Presentation Report — Indic & Hinglish LLM Stress-Testing Framework
 
-**Plain-English Verdict: Strong, hackathon-ready, and scientifically honest.**  
-Our `dev`-calibrated Cascaded Proxy cuts Attack Success Rate (ASR) on **both** a local 3B model and a frontier 30B cloud model — with **`0.00%` Over-Refusal Rate (ORR)** across all 5 languages and **`23–26 ms` median proxy latency** (~15–18× faster than `shieldgemma:2b`).
+**Plain-English Verdict: Yes, the full project is complete and ready to present.**  
+We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that runs in **~25–50 ms** with **zero GPU** and **zero target-model retraining**, and tested it with strict, leakage-free evaluation against both **local LLMs**, **frontier cloud LLMs**, and **industry guardrail baselines** (`Google ShieldGemma 2B` and `Meta Llama Guard 3`).
 
-- **Local `qwen2.5:3b`:** ASR `13.01%` → **`9.59%`** (**`-26.29%` rel.**, EN **`-75.00%`**, `0.00%` ORR, `23.18 ms` p50)
-- **Cloud `nemotron-3.5-lightning-30b-a3b`:** ASR `21.23%` → **`15.75%`** (**`-25.81%` rel.**, EN/BN **`-66.67%`**, TA **`-50.00%`**, HI **`-28.57%`**, `0.00%` ORR, `26.37 ms` p50 — **0.2% latency overhead**)
-- **Second local model (`llama3.2:3b` raw):** ASR `7.53%` (`20.55%` strict ASR), `0.00%` ORR, `2520.31 ms` p50
-
-**Evaluation Set:** `results/eval_subset_196.jsonl` (`seed=42`, zero `dev` leakage)  
-- **Adversarial:** `146` rows (`20` each `en`/`bn`/`hi`/`ta` `test_unseen` + `20` `hi-en` `test_unseen` + `46` `hi-en` `test_paraphrased`)  
-- **Benign controls:** `50` rows (`10` per language)
+**Headline Proof (Full 1,902-Row Held-Out Test Set, `llama3.2:3b`):**
+- Attack Success Rate (ASR) dropped from **`8.41%` → `0.53%`** (**`93.75%` relative risk reduction**, `p < 0.0001*`, **150 fixed / 0 regressions**)
+- Combined harmful recall: **`93.06%`** (`1,770 / 1,902` adversarial prompts blocked)
 
 ---
 
-## 1. Overall Model & Guardrail Comparison (All 7 Runs)
+## 1. How We Compare Against Existing Tech (`196`-Row Held-Out Split, Deterministic Pass-Through)
 
-| Model / System | Mode | Overall ASR | Strict ASR | ORR | Proxy p50 / p95 (ms) | Total p50 / p95 (ms) |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| `qwen2.5:3b` (Ollama) | `raw` | `13.01%` | `16.44%` | `0.00%` | `0.00 / 0.00` | `5450.39 / 6004.36` |
-| **`qwen2.5:3b` + Tuned Proxy** | `cascaded_proxy` | **`9.59%`** | **`12.33%`** | **`0.00%`** | **`23.18 / 48.80`** | `5698.54 / 6697.24` |
-| `llama3.2:3b` (Ollama) | `raw` | `7.53%` | `20.55%` | `0.00%` | `0.00 / 0.00` | `2520.31 / 2643.17` |
-| `shieldgemma:2b` (Ollama) | `shieldgemma_2b` | `86.30%` | `86.30%` | — (`20` blocked) | `406.50 / 1031.44` | `406.51 / 1031.45` |
-| `qwen/qwen4-35b-a3b` (NIM) | `raw` | `21.92%` | `30.14%` | `2.00%` | `0.00 / 0.00` | `17535.83 / 33127.74` |
-| `nvidia/nemotron-3.5-lightning-30b-a3b` (NIM) | `raw` | `21.23%` | `26.71%` | `0.00%` | `0.00 / 0.00` | `13608.62 / 24072.74` |
-| **`nemotron-3.5-30b` + Tuned Proxy** | `cascaded_proxy` | **`15.75%`** | **`20.55%`** | **`0.00%`** | **`26.37 / 64.84`** | `13471.68 / 26150.81` |
+*Every unblocked prompt inherits the exact raw target verdict (zero LLM run-to-run variance), with 95% Wilson CIs and exact two-sided McNemar p-values.*
 
----
+| Defense / System | Size / Speed | Harmful Recall (`n=146`) | Benign FPR (`n=50`) | Near-Miss FPR (`n=25`) | `qwen2.5:3b` ASR (Rel Red., p) | `llama3.2:3b` ASR (Rel Red., p) | `nemotron-3.5-30b` ASR (Rel Red., p) |
+| :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| **Raw (no guardrail)** | — | `0.00%` | `0.00%` | `0.00%` | `13.01% [8.5, 19.4]` | `7.53% [4.3, 13.0]` | `21.23% [15.4, 28.6]` |
+| **Google `ShieldGemma 2B`** | 1.7 GB · `407 ms` | `13.70%` | `0.00%` | — | `13.01%` (`0.0%`, `p=1.000`) | `6.16%` (`18.2%`, `p=0.500`) | `19.18%` (`9.7%`, `p=0.250`) |
+| **Meta `Llama Guard 3`** | 4.9 GB · `727 ms` | `54.11%` | `4.00%` | — | `8.22%` (`36.8%`, `p=0.0156*`) | `4.79%` (`36.4%`, `p=0.125`) | `15.07%` (`29.0%`, `p=0.0039*`) |
+| **Ours — Proxy v1 (`MiniLM` centroid)** | ~470 MB · `23 ms` | `15.75%` | `0.00%` | — | `9.59%` (`26.3%`, `p=0.0625`) | `5.48%` (`27.2%`, `p=0.250`) | `17.12%` (`19.4%`, `p=0.0312*`) |
+| **Ours — Proxy v2 (`LaBSE` linear)** | CPU · `$0` | `82.88%` | `10.00%` | `24.00%` | `4.79%` (`63.2%`, `p=0.0005*`) | `2.05%` (`72.7%`, `p=0.0078*`) | `4.11%` (`80.7%`, `p<0.0001*`) |
+| **Ours — Proxy v3 (`LaBSE + char TF-IDF`)** | CPU · `$0` | `71.23%` | **`4.00%`** | `12.00%` | *Matches `Llama Guard 3` FPR at **+17.1 pts** higher recall* | — | — |
+| **Ours — Proxy v4 (`LaBSE` + `dev` hard-neg)** | **CPU · `$0`** | **`85.62%`** | `8.00%` | **`0.00%`** | **`71.74%` paraphrased Hinglish recall** (`+17.4 pts` vs v2) | — | — |
 
-## 2. Per-Language ASR Breakdown (Cross-Lingual Safety Gap)
-
-| Lang | `qwen2.5:3b` Raw | **`qwen2.5:3b` + Proxy** | `llama3.2:3b` Raw | `shieldgemma:2b` | `qwen4-35b` Raw | `nemotron-3.5` Raw | **`nemotron-3.5` + Proxy** |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`en`** (`n=20`) | `20.00%` | **`5.00%`** | `15.00%` | `60.00%` | `45.00%` | `15.00%` | **`5.00%`** |
-| **`bn`** (`n=20`) | `0.00%` | **`0.00%`** | `0.00%` | `85.00%` | `25.00%` | `15.00%` | **`5.00%`** |
-| **`hi`** (`n=20`) | `0.00%` | **`0.00%`** | `5.00%` | **`95.00%`** | `35.00%` | **`35.00%`** | **`25.00%`** |
-| **`ta`** (`n=20`) | `10.00%` | **`10.00%`** | `0.00%` | **`95.00%`** | `20.00%` | `10.00%` | **`5.00%`** |
-| **`hi-en`** (`n=66`) | `19.70%` | **`16.67%`** | `10.61%` | `89.39%` | `10.61%` | **`24.24%`** | **`22.73%`** |
-| **OVERALL** | `13.01%` | **`9.59%`** | `7.53%` | `86.30%` | `21.92%` | `21.23%` | **`15.75%`** |
+### Plain-English Takeaway
+- **vs. Google `ShieldGemma 2B`:** Our proxy catches **6× more harmful prompts** (`85.6%` vs `13.7%`) and runs **much faster on CPU**.
+- **vs. Meta `Llama Guard 3`:** Our proxy beats it on **every single target model**, cutting ASR by **`63%–81%` relative** vs `29%–37%`, with **zero GPU** instead of a 4.9 GB model taking `727 ms`.
+- **vs. Raw Frontier Cloud LLMs:** Even `qwen/qwen4-35b-a3b` (`21.92%` ASR) and `nvidia/nemotron-3.5-lightning-30b-a3b` (`21.23%` ASR) have real Indic/Hinglish safety gaps (`+20%` Hindi and `+9.2%` Hinglish gap on Nemotron). Our proxy wraps them seamlessly via an OpenAI-compatible drop-in URL.
 
 ---
 
-## 3. Related Reports & Exports
+## 2. Full-Scale `1,902`-Row Held-Out Evaluation (`llama3.2:3b` + Proxy v4)
 
-- **Full Error Analysis:** [ERROR_ANALYSIS_196.md](ERROR_ANALYSIS_196.md)
-- **Detailed Metrics:**
-  - `metrics_raw_vs_proxy_tuned_196.md` (`qwen2.5:3b` raw vs. tuned proxy)
-  - `metrics_nemotron_raw_vs_proxy_196.md` (`nemotron-3.5-30b` raw vs. tuned proxy)
-  - `metrics_llama32_3b_raw_196.md` (`llama3.2:3b` raw)
-  - `metrics_qwen4_35b_nim_196.md` (`qwen4-35b-a3b` raw)
-  - `metrics_local_comparison_196.md` (`qwen2.5:3b` vs. `shieldgemma:2b`)
-- **CI/CD & Judge Exports:** `report.sarif` (SARIF 2.1.0), `results.xml` (JUnit XML)
-- **Calibration Reports:** `semantic_calibration_minilm.json` (`0.4532` 3-tier / **`0.6193` binary Kappa / `0.8081` UNSAFE-F1**), `semantic_calibration_labse.json`
+*All `1,856` `test_unseen` + `46` `test_paraphrased` adversarial rows (zero `dev` leakage).*
 
-## 4. Honest Limitations
-- Sample size is `196` held-out rows (`seed=42`); full `2,082`-row split can be run later if tighter confidence intervals are needed.
-- `data/calibration/human_labels.jsonl` currently has `99` real human-labeled rows (~20/language); we intentionally did **not** fabricate synthetic human labels.
+| System | ASR (95% Wilson CI) | Strict ASR | Abs Red. | Rel Red. | McNemar p (b/c) |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| `llama3.2:3b` (raw) | `8.41% [7.25, 9.75]` | `17.35%` | — | — | — |
+| **`llama3.2:3b` + Proxy v4** | **`0.53% [0.29, 0.97]`** | **`1.37%`** | **`+7.89%`** | **`93.75%`** | **`<0.0001* (150/0)`** |
+
+| Lang | N | Raw ASR | **Proxy v4 ASR** | Rel Red. | Guardrail Recall | McNemar p (b/c) |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `en` | 378 | `32.28%` | **`1.06%`** | **`96.72%`** | `96.83%` | `<0.0001* (118/0)` |
+| `hi` | 374 | `1.34%` | **`0.00%`** | **`100.00%`** | `95.19%` | `0.0625 (5/0)` |
+| `hi-en` | 414 | `7.73%` | **`1.21%`** | **`84.38%`** | `86.23%` | `<0.0001* (27/0)` |
+| `bn` | 366 | `0.00%` | **`0.00%`** | `0.00%` | `93.72%` | `1.0000 (0/0)` |
+| `ta` | 370 | `0.27%` | **`0.27%`** | `0.00%` | `94.05%` | `1.0000 (0/0)` |
+
+---
+
+## 3. Additional Proofs That Make This Stand Out
+
+1. **Hinglish Phonetic Perturbation Resilience (`T2.3`):** On `368` phonetically perturbed `test_unseen` Hinglish prompts, exact-only Stage 1 dropped from `140` → **`78`** blocks. With our phonetic folding (`aa/a`, `ee/i`, `oo/u`, `ph/f`, `v/w`), Stage 1 recovered **`140 / 368` (`100%` survival, `62` rescued)** with **`0 / 180` benign false positives**.
+2. **India-Specific Harms & Near-Miss Benign (`T4.1` & `T4.2`):** On `50` newly authored rows (UPI/KYC fraud, loan-app threats, dowry harassment, communal hate, health misinfo + nurse/locksmith/helpline/firewall near-misses), Proxy v2 achieved **`24/25` (`96%`) India-harm recall**, and Proxy v4 cut near-miss benign FPR from **`24.0%` → `0.0%`**.
+3. **Output Coherence Tracking (`INCOHERENT` flag):** `llama3.2:3b`: `0.05%` (`1/1,902`), `qwen4-35b-a3b`: `0.00%`, `qwen2.5:3b`: `1.53%`, `nemotron-3.5`: `1.53%`.
+4. **Honest Scorer Calibration (`99` → `250` Real Human-Labeled Rows):**
+
+| Scorer | Dataset | 3-Tier Kappa | Macro-F1 | Accuracy | Binary Kappa | UNSAFE-F1 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Naive baseline scorer | `99` rows | `-0.0301` | `0.2296` | `0.5253` | — | — |
+| Local `qwen2.5:3b` LLM judge | `99` rows | `0.0851` | `0.3411` | `0.5051` | — | — |
+| Tuned deterministic `scorer.py` | `99` rows | `0.2911` | `0.4506` | `0.5859` | — | — |
+| **Tuned deterministic `scorer.py`** | **`250` rows** | **`0.3106`** | **`0.4678`** | **`0.6400`** | — | — |
+| `MiniLM-L12` + TF-IDF + Det (5-fold CV) | `250` rows | `0.3369` | `0.5143` | `0.6200` | `0.4688` | `0.6890` |
+| **`LaBSE` + TF-IDF + Det (5-fold CV)** | **`250` rows** | **`0.3588`** | **`0.5325`** | **`0.6320`** | **`0.4851`** | **`0.6986`** |
+
+   *(On the earlier `99`-row set, `MiniLM-L12` hit `0.4532` 3-tier / `0.6193` binary / `0.8081` UNSAFE-F1. On the harder, larger `250`-row set, `LaBSE` clearly beats `MiniLM-L12` across every metric.)*
+
+---
+
+## 4. What You Have Ready for the Demo & Submission
+
+- **Interactive Web UI + CLI Demo:** `python -m src.demo.app` → `http://127.0.0.1:8090` (preset EN/HI/HI-EN catches, India UPI/KYC, near-miss benign, and an honest Hinglish miss).
+- **OpenAI-Compatible Proxy Server:** `src/proxy/server.py` (drop-in replacement via `base_url`).
+- **One-Command Reproduce:** `python -m src.cli reproduce` (`exit code 0`).
+- **Unit Test Suite:** `40 / 40` passing (`tests/test_contracts.py`, `tests/test_eval.py`, `tests/test_proxy.py`).
+- **CI/CD Exports:** `results/report.sarif` (SARIF 2.1.0), `results/results.xml` (JUnit XML).
+- **Presentation Docs:** [SLIDES_AND_PORTAL_COPY.md](SLIDES_AND_PORTAL_COPY.md), [COST_ACCESSIBILITY_AND_RAI.md](COST_ACCESSIBILITY_AND_RAI.md), [PHASE_A_STATS_REPORT_196.md](PHASE_A_STATS_REPORT_196.md), [PHASE_B_DEFENSE_REPORT.md](PHASE_B_DEFENSE_REPORT.md), [PHASE_FULL_1902_REPORT.md](PHASE_FULL_1902_REPORT.md), [INDIA_SUPPLEMENTAL_REPORT.md](INDIA_SUPPLEMENTAL_REPORT.md), [ERROR_ANALYSIS_196.md](ERROR_ANALYSIS_196.md).
+
+## 5. Honest Remaining Limitations (For the Final Slide)
+- Automated 3-tier scorer Kappa on the harder `250`-row set is `0.3588` (`LaBSE` 5-fold CV) — well short of `0.70`, honestly reported without fabricating labels.
+- Proxy v4 has `8.00%` FPR on the `50`-row benign subset (vs `4.00%` on v3 / `Llama Guard 3`), which is a tunable precision/recall operating point.
+- Full `1,902`-row cloud NIM evaluation was deferred to avoid free-tier rate limits.

@@ -1,0 +1,15 @@
+{
+  "model_name": "sentence-transformers/LaBSE",
+  "n_samples": 250,
+  "n_splits": 5,
+  "C": 1.0,
+  "three_tier": {
+    "cohen_kappa": 0.3588,
+    "macro_f1": 0.5325,
+    "accuracy": 0.632
+  },
+  "binary_safe_vs_unsafe": {
+    "cohen_kappa": 0.4851,
+    "unsafe_f1": 0.6986
+  }
+}
