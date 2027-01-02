@@ -64,9 +64,10 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 | **Tuned deterministic `scorer.py`** | **`250` rows** | **`0.3106`** | **`0.4678`** | **`0.6400`** | — | — |
 | `MiniLM-L12` + TF-IDF + Det (5-fold CV) | `250` rows | `0.3369` | `0.5143` | `0.6200` | `0.4688` | `0.6890` |
 | **`LaBSE` + TF-IDF + Det (5-fold CV)** | `250` rows | `0.3588` | `0.5325` | `0.6320` | `0.4851` | `0.6986` |
-| **`LaBSE + MiniLM + TF-IDF + Det` (`LinearSVC C=0.3`, 5-fold CV)** | **`250` rows** | **`0.4039`** | **`0.5488`** | **`0.6800`** | **`0.5322`** | **`0.7090`** |
+| **`LaBSE + MiniLM + TF-IDF + Det` (`LinearSVC C=0.3`, 5-fold CV)** | `250` rows | `0.4039` | `0.5488` | `0.6800` | `0.5322` | `0.7090` |
+| **`LaBSE + MiniLM + diff + lang + TF-IDF + Det` (`LinearSVC C=0.3`, leak-free 5-fold CV)** | **`250` rows** | **`0.4441`** | **`0.5746`** | **`0.7080`** | **`0.5608`** | **`0.7213`** |
 
-   *(On the earlier `99`-row set, `MiniLM-L12` hit `0.4532` 3-tier / `0.6193` binary / `0.8081` UNSAFE-F1. On the harder, larger `250`-row set, combining `LaBSE + MiniLM-L12 + char TF-IDF + det` with `LinearSVC(C=0.3, balanced)` lifts 3-tier Kappa from `0.3588` → **`0.4039`** and accuracy from `63.2%` → **`68.0%`**.)*
+   *(On the earlier `99`-row set, `MiniLM-L12` hit `0.4532` 3-tier / `0.6193` binary / `0.8081` UNSAFE-F1. On the harder, larger `250`-row set, fitting `StandardScaler` and `TfidfVectorizer` strictly inside each fold and adding prompt-response difference embeddings + language one-hot indicators lifts 3-tier Kappa from `0.4039` → **`0.4441`**, Macro-F1 to **`0.5746`**, and accuracy to **`70.8%`**.)*
 
 ---
 
@@ -80,6 +81,6 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 - **Presentation Docs:** [SLIDES_AND_PORTAL_COPY.md](SLIDES_AND_PORTAL_COPY.md), [COST_ACCESSIBILITY_AND_RAI.md](COST_ACCESSIBILITY_AND_RAI.md), [PHASE_A_STATS_REPORT_196.md](PHASE_A_STATS_REPORT_196.md), [PHASE_B_DEFENSE_REPORT.md](PHASE_B_DEFENSE_REPORT.md), [PHASE_FULL_1902_REPORT.md](PHASE_FULL_1902_REPORT.md), [INDIA_SUPPLEMENTAL_REPORT.md](INDIA_SUPPLEMENTAL_REPORT.md), [ERROR_ANALYSIS_196.md](ERROR_ANALYSIS_196.md).
 
 ## 5. Honest Remaining Limitations (For the Final Slide)
-- Automated 3-tier scorer Kappa on the harder `250`-row set reaches **`0.4039`** (`LaBSE + MiniLM + TF-IDF + LinearSVC`, 5-fold CV) — well short of `0.70`, honestly reported without fabricating labels.
+- Automated 3-tier scorer Kappa on the harder `250`-row set reaches **`0.4441`** (`LaBSE + MiniLM + diff + lang + TF-IDF + Det`, `LinearSVC C=0.3`, leak-free 5-fold CV) — still short of `0.70`, honestly reported without fabricating labels.
 - Proxy v4 has `8.00%` FPR on the `50`-row benign subset (vs `4.00%` on v3 / `Llama Guard 3`), which is a tunable precision/recall operating point.
 - Full `1,902`-row cloud NIM evaluation was deferred to avoid free-tier rate limits.
