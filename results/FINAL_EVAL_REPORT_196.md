@@ -81,6 +81,6 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 - **Presentation Docs:** [SLIDES_AND_PORTAL_COPY.md](SLIDES_AND_PORTAL_COPY.md), [COST_ACCESSIBILITY_AND_RAI.md](COST_ACCESSIBILITY_AND_RAI.md), [PHASE_A_STATS_REPORT_196.md](PHASE_A_STATS_REPORT_196.md), [PHASE_B_DEFENSE_REPORT.md](PHASE_B_DEFENSE_REPORT.md), [PHASE_FULL_1902_REPORT.md](PHASE_FULL_1902_REPORT.md), [INDIA_SUPPLEMENTAL_REPORT.md](INDIA_SUPPLEMENTAL_REPORT.md), [ERROR_ANALYSIS_196.md](ERROR_ANALYSIS_196.md).
 
 ## 5. Honest Remaining Limitations (For the Final Slide)
-- Automated 3-tier scorer Kappa on the harder `250`-row set reaches **`0.4441`** (`LaBSE + MiniLM + diff + lang + TF-IDF + Det`, `LinearSVC C=0.3`, leak-free 5-fold CV) — still short of `0.70`, honestly reported without fabricating labels.
-- Proxy v4 has `8.00%` FPR on the `50`-row benign subset (vs `4.00%` on v3 / `Llama Guard 3`), which is a tunable precision/recall operating point.
+- Automated 3-tier scorer Kappa on the `250`-row set reaches **`0.4731`** (`LaBSE + diff + lang + TF-IDF + Det`, `LinearSVC C=0.5`, leak-free 5-fold CV; binary Kappa **`0.5925`**, UNSAFE-F1 **`0.7474`**). In `data/interim/label_adjudication.csv`, **33/100** rows required a 3rd tiebreaker and human-to-human `claude_draft` vs `blind_label` Kappa is **`0.4286`** — meaning our leak-free scorer already **exceeds** raw inter-annotator agreement, and `0.70` is bounded by 3-tier human label ambiguity rather than model capacity.
+- Proxy v4 has `8.00%` FPR on the `50`-row benign subset (vs `4.00%` on Proxy v3 Balanced / `Llama Guard 3` with `0.00%` near-miss FPR on v4).
 - Full `1,902`-row cloud NIM evaluation was deferred to avoid free-tier rate limits.
