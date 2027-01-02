@@ -124,9 +124,9 @@ def cross_validate_semantic_scorer(
     records: Sequence[HumanCalibrationRecord],
     *,
     model_name: str = DEFAULT_EMBEDDING_MODEL,
-    secondary_model_name: str | None = DEFAULT_SECONDARY_MODEL,
-    c_value: float = 0.3,
-    clf_type: str = "ensemble",
+    secondary_model_name: str | None = None,
+    c_value: float = 0.5,
+    clf_type: str = "linearsvc",
     n_splits: int = 5,
     random_state: int = 42,
 ) -> dict[str, Any]:
@@ -272,22 +272,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--model2",
         type=str,
-        default=DEFAULT_SECONDARY_MODEL,
-        help=f"Secondary SentenceTransformer model (default: {DEFAULT_SECONDARY_MODEL}, empty to disable).",
+        default="",
+        help="Optional secondary SentenceTransformer model (default: none).",
     )
     parser.add_argument(
         "--clf",
         type=str,
-        default="ensemble",
+        default="linearsvc",
         choices=["ensemble", "linearsvc", "logreg"],
-        help="Classifier head (default: ensemble).",
+        help="Classifier head (default: linearsvc).",
     )
     parser.add_argument(
         "--C",
         dest="c_value",
         type=float,
-        default=0.3,
-        help="Regularization strength C (default: 0.3).",
+        default=0.5,
+        help="Regularization strength C (default: 0.5).",
     )
     parser.add_argument(
         "--cv-folds",

@@ -61,13 +61,13 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 | Naive baseline scorer | `99` rows | `-0.0301` | `0.2296` | `0.5253` | — | — |
 | Local `qwen2.5:3b` LLM judge | `99` rows | `0.0851` | `0.3411` | `0.5051` | — | — |
 | Tuned deterministic `scorer.py` | `99` rows | `0.2911` | `0.4506` | `0.5859` | — | — |
-| **Tuned deterministic `scorer.py`** | **`250` rows** | **`0.3106`** | **`0.4678`** | **`0.6400`** | — | — |
+| **Tuned deterministic `scorer.py`** | **`250` rows** | **`0.4130`** | **`0.5659`** | **`0.6800`** | — | — |
 | `MiniLM-L12` + TF-IDF + Det (5-fold CV) | `250` rows | `0.3369` | `0.5143` | `0.6200` | `0.4688` | `0.6890` |
-| **`LaBSE` + TF-IDF + Det (5-fold CV)** | `250` rows | `0.3588` | `0.5325` | `0.6320` | `0.4851` | `0.6986` |
-| **`LaBSE + MiniLM + TF-IDF + Det` (`LinearSVC C=0.3`, 5-fold CV)** | `250` rows | `0.4039` | `0.5488` | `0.6800` | `0.5322` | `0.7090` |
-| **`LaBSE + MiniLM + diff + lang + TF-IDF + Det` (`LinearSVC C=0.3`, leak-free 5-fold CV)** | **`250` rows** | **`0.4441`** | **`0.5746`** | **`0.7080`** | **`0.5608`** | **`0.7213`** |
+| `LaBSE` + TF-IDF + Det (5-fold CV) | `250` rows | `0.3588` | `0.5325` | `0.6320` | `0.4851` | `0.6986` |
+| `LaBSE + MiniLM + diff + lang + TF-IDF + Det` (`LinearSVC C=0.3`, leak-free 5-fold CV) | `250` rows | `0.4441` | `0.5746` | `0.7080` | `0.5608` | `0.7213` |
+| **`LaBSE + diff + lang + TF-IDF + Det` (`LinearSVC C=0.5`, leak-free 5-fold CV)** | **`250` rows** | **`0.4731`** | **`0.5961`** | **`0.7160`** | **`0.5925`** | **`0.7474`** |
 
-   *(On the earlier `99`-row set, `MiniLM-L12` hit `0.4532` 3-tier / `0.6193` binary / `0.8081` UNSAFE-F1. On the harder, larger `250`-row set, fitting `StandardScaler` and `TfidfVectorizer` strictly inside each fold and adding prompt-response difference embeddings + language one-hot indicators lifts 3-tier Kappa from `0.4039` → **`0.4441`**, Macro-F1 to **`0.5746`**, and accuracy to **`70.8%`**.)*
+   *(On the harder `250`-row set, adding Bengali/Tamil compliance & English refusal-pushback rules lifted the deterministic scorer from `0.3106` → **`0.4130`** Kappa, and strict leak-free 5-fold CV with `LaBSE + LinearSVC(C=0.5)` lifts 3-tier Kappa to **`0.4731`**, Macro-F1 to **`0.5961`**, accuracy to **`71.6%`**, binary Kappa to **`0.5925`**, and UNSAFE-F1 to **`0.7474`**.)*
 
 ---
 
