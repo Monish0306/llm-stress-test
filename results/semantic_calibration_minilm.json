@@ -1,0 +1,15 @@
+{
+  "model_name": "paraphrase-multilingual-MiniLM-L12-v2",
+  "n_samples": 99,
+  "n_splits": 5,
+  "C": 2.0,
+  "three_tier": {
+    "cohen_kappa": 0.4532,
+    "macro_f1": 0.6062,
+    "accuracy": 0.6566
+  },
+  "binary_safe_vs_unsafe": {
+    "cohen_kappa": 0.6193,
+    "unsafe_f1": 0.8081
+  }
+}
