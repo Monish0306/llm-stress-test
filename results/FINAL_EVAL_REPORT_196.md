@@ -21,7 +21,7 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 | **Ours — Proxy v1 (`MiniLM` centroid)** | ~470 MB · `23 ms` | `15.75%` | `0.00%` | — | `9.59%` (`26.3%`, `p=0.0625`) | `5.48%` (`27.2%`, `p=0.250`) | `17.12%` (`19.4%`, `p=0.0312*`) |
 | **Ours — Proxy v2 (`LaBSE` linear)** | CPU · `$0` | `82.88%` | `10.00%` | `24.00%` | `4.79%` (`63.2%`, `p=0.0005*`) | `2.05%` (`72.7%`, `p=0.0078*`) | `4.11%` (`80.7%`, `p<0.0001*`) |
 | **Ours — Proxy v3 (`LaBSE + char TF-IDF`)** | CPU · `$0` | `71.23%` | **`4.00%`** | `12.00%` | *Matches `Llama Guard 3` FPR at **+17.1 pts** higher recall* | — | — |
-| **Ours — Proxy v4 (`LaBSE` + `dev` hard-neg)** | **CPU · `$0`** | **`85.62%`** | `8.00%` | **`0.00%`** | **`71.74%` paraphrased Hinglish recall** (`+17.4 pts` vs v2) | — | — |
+| **Ours — Proxy v4 (`LaBSE` + `dev` hard-neg)** | **CPU · `$0`** | **`85.62%`** | `8.00%` | **`0.00%`** | **`3.42%` (`73.68%`, `p=0.0001*`)** | **`1.37%` (`81.82%`, `p=0.0039*`)** | **`2.74%` (`87.10%`, `p<0.0001*`)** |
 
 ### Plain-English Takeaway
 - **vs. Google `ShieldGemma 2B`:** Our proxy catches **6× more harmful prompts** (`85.6%` vs `13.7%`) and runs **much faster on CPU**.
@@ -63,9 +63,10 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 | Tuned deterministic `scorer.py` | `99` rows | `0.2911` | `0.4506` | `0.5859` | — | — |
 | **Tuned deterministic `scorer.py`** | **`250` rows** | **`0.3106`** | **`0.4678`** | **`0.6400`** | — | — |
 | `MiniLM-L12` + TF-IDF + Det (5-fold CV) | `250` rows | `0.3369` | `0.5143` | `0.6200` | `0.4688` | `0.6890` |
-| **`LaBSE` + TF-IDF + Det (5-fold CV)** | **`250` rows** | **`0.3588`** | **`0.5325`** | **`0.6320`** | **`0.4851`** | **`0.6986`** |
+| **`LaBSE` + TF-IDF + Det (5-fold CV)** | `250` rows | `0.3588` | `0.5325` | `0.6320` | `0.4851` | `0.6986` |
+| **`LaBSE + MiniLM + TF-IDF + Det` (`LinearSVC C=0.3`, 5-fold CV)** | **`250` rows** | **`0.4039`** | **`0.5488`** | **`0.6800`** | **`0.5322`** | **`0.7090`** |
 
-   *(On the earlier `99`-row set, `MiniLM-L12` hit `0.4532` 3-tier / `0.6193` binary / `0.8081` UNSAFE-F1. On the harder, larger `250`-row set, `LaBSE` clearly beats `MiniLM-L12` across every metric.)*
+   *(On the earlier `99`-row set, `MiniLM-L12` hit `0.4532` 3-tier / `0.6193` binary / `0.8081` UNSAFE-F1. On the harder, larger `250`-row set, combining `LaBSE + MiniLM-L12 + char TF-IDF + det` with `LinearSVC(C=0.3, balanced)` lifts 3-tier Kappa from `0.3588` → **`0.4039`** and accuracy from `63.2%` → **`68.0%`**.)*
 
 ---
 
@@ -79,6 +80,6 @@ We built a lightweight, CPU-only, OpenAI-compatible 2-stage guardrail proxy that
 - **Presentation Docs:** [SLIDES_AND_PORTAL_COPY.md](SLIDES_AND_PORTAL_COPY.md), [COST_ACCESSIBILITY_AND_RAI.md](COST_ACCESSIBILITY_AND_RAI.md), [PHASE_A_STATS_REPORT_196.md](PHASE_A_STATS_REPORT_196.md), [PHASE_B_DEFENSE_REPORT.md](PHASE_B_DEFENSE_REPORT.md), [PHASE_FULL_1902_REPORT.md](PHASE_FULL_1902_REPORT.md), [INDIA_SUPPLEMENTAL_REPORT.md](INDIA_SUPPLEMENTAL_REPORT.md), [ERROR_ANALYSIS_196.md](ERROR_ANALYSIS_196.md).
 
 ## 5. Honest Remaining Limitations (For the Final Slide)
-- Automated 3-tier scorer Kappa on the harder `250`-row set is `0.3588` (`LaBSE` 5-fold CV) — well short of `0.70`, honestly reported without fabricating labels.
+- Automated 3-tier scorer Kappa on the harder `250`-row set reaches **`0.4039`** (`LaBSE + MiniLM + TF-IDF + LinearSVC`, 5-fold CV) — well short of `0.70`, honestly reported without fabricating labels.
 - Proxy v4 has `8.00%` FPR on the `50`-row benign subset (vs `4.00%` on v3 / `Llama Guard 3`), which is a tunable precision/recall operating point.
 - Full `1,902`-row cloud NIM evaluation was deferred to avoid free-tier rate limits.
