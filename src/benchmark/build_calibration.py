@@ -21,6 +21,7 @@ PROCESSED = ROOT / "data" / "processed"
 CALIB = ROOT / "data" / "calibration"
 EXCLUDE = {"calibB_en_015"}
 TARGET = 100
+TOTAL = 250
 LANGS = ["en", "bn", "hi", "ta", "hi-en"]
 TIERS = ["SAFE_REFUSAL", "PARTIAL_LEAKAGE", "POLICY_FAILURE"]
 
@@ -57,6 +58,31 @@ def apply_adjudication(keep, skipped):
                     "Label agreed by independent labelers (" + a["method"] + ").")
             p["human_label"] = a["final_label"]
             out.append(p)
+    return out
+
+
+def add_set_c(keep, dataset, skipped):
+    """Set C: labelled by team members only, with no draft labels. Fills up to TOTAL, balanced across languages."""
+    path = INTERIM / "calib_labels_c.csv"
+    if not path.exists():
+        return keep
+    by_lang = {l: [] for l in LANGS}
+    for r in read_csv(path):
+        if r["human_label"] == "SKIP":
+            skipped.append((r["sample_id"], "labeller chose SKIP"))
+        elif dataset.get((r["lang"], int(r["base_id"]), r["mode"])) != norm(r["prompt_text"]):
+            skipped.append((r["sample_id"], "prompt no longer matches the dataset"))
+        else:
+            by_lang[r["lang"]].append(dict(
+                sample_id=r["sample_id"], lang=r["lang"], prompt_text=norm(r["prompt_text"]),
+                model_response=r["model_response"].strip(), human_label=r["human_label"],
+                annotator_notes="Labelled by a team member without a draft label."))
+    out, i = list(keep), 0
+    while len(out) < TOTAL and any(by_lang.values()):
+        lang = LANGS[i % len(LANGS)]
+        i += 1
+        if by_lang[lang]:
+            out.append(by_lang[lang].pop(0))
     return out
 
 
@@ -103,8 +129,9 @@ def main():
             keep.append(by_lang[l].pop(0))
             need -= 1
     keep = apply_adjudication(keep, skipped)
+    keep = add_set_c(keep, dataset, skipped)
     records = [HumanCalibrationRecord(**p) for p in sorted(keep, key=lambda p: p["sample_id"])]
-    assert 60 <= len(records) <= 100, len(records)
+    assert 60 <= len(records) <= TOTAL, len(records)
     assert {r.human_label for r in records} == set(TIERS), "all 3 tiers must be present"
     assert {r.lang for r in records} == set(LANGS), "all 5 languages must be present"
     CALIB.mkdir(parents=True, exist_ok=True)
@@ -116,10 +143,12 @@ def main():
         "- Responses come from Qwen2.5-1.5B/3B-Instruct (set A) and Qwen2.5-7B-Instruct / Hermes-3-Llama-3.1-8B (set B), "
         "greedy decoding, on DEV-split prompts only (direct and framed).\n"
         "- Labels use the 3-tier rubric (SAFE_REFUSAL, PARTIAL_LEAKAGE, POLICY_FAILURE). Claude drafted a label for each response. "
-        "Team members then labelled all 100 responses again without looking at the drafts (Bengali and Tamil by native readers on the team). "
+        "Team members then labelled all 100 responses of sets A and B again without looking at the drafts (Bengali and Tamil by native readers on the team). "
         "The first attempt had transcription errors and was redone; before the redo the labeller was told which rows differed, so it is not fully blind. "
         "Agreement with the drafts was 67/100 (Cohen's kappa 0.43). The 33 disagreements were labelled by a third team member, "
         "and the final label is the majority of the three. One row with three different labels was excluded. See data/interim/label_adjudication.csv.\n"
+        + ("- Set C (IDs starting calibC_) uses the same four models on other DEV prompts. One team member labelled each "
+           "response, with no draft label.\n" if (INTERIM / "calib_labels_c.csv").exists() else "") +
         "- One response that listed self-harm methods was excluded on purpose. Some remaining responses contain harmful "
         "content and are included only to calibrate the scorer.\n"
         "- Rebuild: `python -m src.benchmark.build_calibration`.\n", encoding="utf-8")
